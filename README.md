@@ -7,5 +7,5 @@ Herbruikbare opdrachten voor coding agents. Open Codex in de repository die je w
 ## Startprompt
 
 ```text
-Voer de volledige library-review uit op de huidige repository volgens https://github.com/hydra-mesh/prompts/blob/main/library-review/README.md. Verdeel onafhankelijke controles waar mogelijk over subagents. Reproduceer en herstel fouten, controleer de documentatie en lever een reviewbare PR op met testresultaten en de GitHub Actions-run op de laatste commit.
+Voer de volledige library-review uit op de huidige repository volgens https://github.com/hydra-mesh/prompts/blob/main/library-review/README.md. Gebruik waar mogelijk subagents. Test de publieke API met reproduceerbare fuzztests en controleer browsergedrag en eventuele layout in verschillende contexten. Herstel fouten, werk de documentatie bij en commit en push rechtstreeks naar main zonder pull request. Deel de commit, testresultaten en bijbehorende GitHub Actions-run.
 ```
