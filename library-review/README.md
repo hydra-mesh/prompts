@@ -1,6 +1,6 @@
 # Library-review
 
-Voer deze opdracht uit in de doelrepository die de gebruiker in Codex heeft geopend. Het resultaat is een reviewbare PR met herstelde fouten, reproduceerbare metingen en documentatie die klopt met de geteste code. Een andere ontwikkelaar moet de library kunnen installeren, gebruiken en de belangrijkste proeven kunnen herhalen.
+Voer deze opdracht uit in de doelrepository die de gebruiker in Codex heeft geopend. Het resultaat staat rechtstreeks op `main`, met herstelde fouten, reproduceerbare metingen en documentatie die klopt met de geteste code. Een andere ontwikkelaar moet de library kunnen installeren, gebruiken en de belangrijkste proeven kunnen herhalen.
 
 ## 1. Begin bij wat de gebruiker doet
 
@@ -23,6 +23,18 @@ Voer deze opdracht uit in de doelrepository die de gebruiker in Codex heeft geop
 - **Browsers.** Test de browserpaden in Chromium, Firefox en WebKit waar uitvoerbaar. Onderscheid echte Safari van Playwright WebKit en fysieke GPU’s van software-adapters. Voor microfoons, meerdere toestellen of andere hardware rapporteer je de werkelijk gebruikte opstelling.
 - **Ontbrekende dekking.** Rond alle beschikbare proeven af. Geef voor elke geblokkeerde proef de reden, het exacte commando of de handelingen en het verwachte resultaat.
 
+### Fuzz de publieke API
+
+- **Definieer het verwachte gedrag.** Leg per ingang vast wat een geldig resultaat is en hoe ongeldige invoer wordt afgehandeld. Controleer het resultaat inhoudelijk. Bij ongeldige invoer verwacht je de gedocumenteerde fallback, een foutresultaat of een gerichte exception die de aanroeper kan opvangen. Toets ook afgewezen promises. De foutmelding moet duidelijk maken welk argument of welke toestand het probleem veroorzaakt.
+- **Genereer invoer en handelingen.** Combineer geldige waarden met verkeerde types, ontbrekende velden, lege verzamelingen, Unicode en waarden rond ondersteunde grenzen. Roep een JavaScript-API ook aan vanuit gewoon JavaScript. Genereer voor interfaces met toestand reeksen zoals initialiseren → geldige update → ongeldige update → geldige update → opruimen. Controleer na iedere stap de toestand en het gedrag van andere instanties.
+- **Maak fouten herhaalbaar.** Gebruik vaste seeds in de gewone CI-run. Bied een uitgebreidere run met instelbare seed en aantal gevallen. Noteer bij een fout de seed, invoer, handelingen en het herhaalcommando. Verklein het geval en bewaar het als regressietest.
+
+### Controleer browsergedrag en zichtbare layout
+
+- **Laden en gebruiken.** Laad het gebouwde pakket vanuit een consumer in Chromium, Firefox en WebKit. Doorloop dezelfde kernhandeling in elke engine en rapporteer ontbrekende dekking. Test waar relevant het projectsubpad, vertraagde assets en herstel na een laadfout.
+- **Visuele interfaces.** Test een breed en smal scherm, een smalle container binnen een brede pagina, lange tekst en 200% zoom of tekstvergroting. Neem waar relevant vertraagde fonts en verminderde beweging mee. Controleer dat bediening bereikbaar blijft, labels leesbaar zijn en content en focusranden binnen de bedoelde grenzen vallen.
+- **Automatiseer de verwachtingen.** Gebruik DOM-, focus- en geometriecontroles voor functionele eisen en screenshots voor visuele regressies. Leg toegestane browserverschillen vast. Bij een library zonder eigen UI volstaan de toepasselijke browser- en consumercontroles.
+
 ## 4. Beoordeel de structuur en herstel oorzaken
 
 - **Kijk voorbij de gewijzigde functie.** Volg aanroepers, gegevensstroom, eigenaarschap van toestand en foutafhandeling over modulegrenzen. Zoek bijvoorbeeld naar dezelfde beslisregel op drie plekken of functies die laden, plannen én opslaan. Bepaal of de oorzaak lokaal is of een samenhangende refactor vraagt.
@@ -41,6 +53,6 @@ Voer deze opdracht uit in de doelrepository die de gebruiker in Codex heeft geop
 
 ## 6. Verifieer de oplevering
 
-- **GitHub Actions.** Controleer triggers, matrix, jobs en resultaatcodes. Ga na of een kapotte test een falende job oplevert. Laat snelle kernproeven op de PR draaien. Geef duur- en hardwaretests een afzonderlijk uitvoerbare route en beschrijf hoe je hun resultaat terugvindt.
-- **Eindcontrole.** Herhaal installatie, compilerchecks, lint, build, tests en consumerproef op de uiteindelijke revisie. Open de PR, volg de Actions-run op de laatste commit en herstel oplosbare fouten. Onderscheid lokale testresultaten, CI en fysieke tests.
-- **Eindrapport.** Link de PR en de Actions-run. Vat samen wat is hersteld, welke architectuurbeslissingen zijn genomen en wat de metingen vóór en na laten zien. Vermeld per belangrijke proef de omgeving en de uitkomst: geslaagd, gefaald, overgeslagen of geblokkeerd. Geef bij open punten het effect op de gebruiker en wat nodig is om ze af te sluiten.
+- **GitHub Actions.** Controleer triggers, matrix, jobs en resultaatcodes. Ga na of een kapotte test een falende job oplevert. Laat de kernproeven en de korte fuzzsuite draaien bij een push naar `main`. Geef duur- en hardwaretests een afzonderlijk uitvoerbare route en beschrijf hoe je hun resultaat terugvindt.
+- **Eindcontrole.** Herhaal installatie, compilerchecks, lint, build, tests en consumerproef op de uiteindelijke revisie. Haal de laatste `main` op, integreer tussentijdse wijzigingen en herhaal de controles op de geïntegreerde versie. Commit en push rechtstreeks naar `main` zonder force-push of pull request. Volg de Actions-run voor de gepushte commit en herstel oplosbare fouten. Controleer bij een deployment ook de live versie. Onderscheid lokale testresultaten, CI en fysieke tests.
+- **Eindrapport.** Link de eindcommit en de bijbehorende Actions-run. Rapporteer ook de geteste browsers, relevante layoutcontexten, fuzzdekking en herhaalcommando’s. Vat samen wat is hersteld, welke architectuurbeslissingen zijn genomen en wat de metingen vóór en na laten zien. Vermeld per belangrijke proef de omgeving en de uitkomst: geslaagd, gefaald, overgeslagen of geblokkeerd. Geef bij open punten het effect op de gebruiker en wat nodig is om ze af te sluiten.
