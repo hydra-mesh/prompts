@@ -2,6 +2,32 @@
 
 Voer deze opdracht uit in de doelrepository die de gebruiker in Codex heeft geopend. Het resultaat staat rechtstreeks op `main`, met herstelde fouten, reproduceerbare metingen en documentatie die klopt met de geteste code. Een andere ontwikkelaar moet de library kunnen installeren, gebruiken en de belangrijkste proeven kunnen herhalen.
 
+## Testmethodes
+
+Gebruik dit overzicht bij het testplan. Noteer per relevante methode de proef, het slaagcriterium en de uitkomst. Markeer een toepasselijke maar onuitvoerbare proef als geblokkeerd en vermeld de reden.
+
+| Methode | Kernvraag |
+| --- | --- |
+| **Property-based testing** | Welke eigenschappen moeten voor alle geldige invoer blijven gelden? |
+| **Model-based testing** | Komt de toestand na elke handeling overeen met een onafhankelijk model? |
+| **Metamorphic testing** | Heeft een gecontroleerde wijziging van de invoer het voorspelde effect op de uitkomst? |
+| **Differential testing** | Leveren twee uitvoeringspaden voor dezelfde invoer gelijkwaardige resultaten? |
+| **Mutation testing** | Detecteert de suite een bewust aangebrachte fout in een kritieke regel? |
+| **Contract testing** | Werken bestaande consumers, types en berichtformaten nog? |
+| **Fuzz testing** | Reageert de API voorspelbaar op gegenereerde invoer en reeksen handelingen? |
+| **Race-condition testing** | Wat gebeurt er wanneer callbacks en annuleringen in een andere volgorde aankomen? |
+| **Fault injection** | Blijft de library bruikbaar na een gecontroleerde storing? |
+| **Combinatorial testing** | Welke combinatie van browser, backend en configuratie veroorzaakt een fout? |
+| **Load testing** | Haalt de library haar doel bij normale belasting? |
+| **Spike testing** | Hoe verwerkt ze een plotselinge piek en hoe snel herstelt ze? |
+| **Stress testing** | Waar bereikt ze haar capaciteitsgrens en hoe gaat ze met overbelasting om? |
+| **Soak testing** | Blijven snelheid, kwaliteit en resourcegebruik stabiel tijdens langdurig gebruik? |
+| **Memory leak testing** | Welke objecten of resources blijven na herhaalde opruiming onbedoeld in leven? |
+| **Cross-browser testing** | Werken dezelfde kernhandelingen in de ondersteunde browsers? |
+| **Visual regression testing** | Blijven de schermen bruikbaar in verschillende lay-outs en bij vergroting? |
+| **Accessibility testing** | Zijn bediening, focus, contrast en toegankelijke namen bruikbaar? |
+| **Flaky test detection** | Welke tests hangen af van timing, volgorde of gedeelde toestand? |
+
 ## 1. Begin bij wat de gebruiker doet
 
 - **Nulmeting.** Lees de lokale werkinstructies, README’s, publieke exports, ondersteunde platforms en workflows. Noteer de startcommit. Installeer vanuit een schone checkout en draai de gedocumenteerde build, compilerchecks, lint en tests. Bewaar bestaande fouten vóór je wijzigingen maakt.
@@ -48,12 +74,20 @@ Maak in het werkverslag een compacte matrix met **risico · proef · verwacht ge
 - **Netwerk en streams.** Test waar relevant verlies, vertraging, duplicaten en omgekeerde volgorde op de laag waar die kunnen optreden. Onderbreek een overdracht halverwege, verbind opnieuw en controleer de ontvanger op ontbrekende, dubbele of verouderde resultaten. Vermeld op welke laag de storing is nagebootst.
 - **Configuraties.** Combineer relevante factoren zoals browser, backend, cachetoestand en ontbrekende API. Gebruik paarsgewijze dekking bij een grote matrix. Voeg expliciet risicovolle combinaties van drie of meer factoren toe die uit eerdere fouten blijken.
 
-### Meet belasting, kwaliteit en opruiming
+### Belastingproeven
 
-1. **Belastingprofielen.** Meet een normale basislast, een korte piek, oplopende druk, langdurig gebruik en herstel bij basislast. Kies passende grenzen voor de testmachine. Meet bij overbelasting ook geweigerde aanvragen, oudste wachttijd en tijd tot herstel.
-2. **Resourcebalans.** Herhaal starten, annuleren en opruimen in dezelfde sessie. Tel aangemaakte en vrijgegeven workers, timers, listeners, object-URL’s, tracks en buffers waar relevant. Vergelijk na opwarming meerdere rustpunten. Onderzoek blijvende groei met snapshots en zoek welke referenties objecten vasthouden.
-3. **Meetbetrouwbaarheid.** Controleer statistiek met kleine handmatig berekende reeksen, ontbrekende waarden en identieke samples. Rapporteer aantallen, spreiding, ontbrekende metingen en koude en warme runs apart. Vergelijk dezelfde invoer per geval, wissel de volgorde waar zinvol en verander één factor per proef.
-4. **Kwaliteit per groep.** Splits resultaten uit waar gemiddelden verlies verbergen, bijvoorbeeld per taal, spreker, apparaat of backend. Gebruik bij niet-deterministische modellen een vaste referentieset, herhalingen en een vooraf vastgelegde kwaliteitsmaat. Houd synthetische tests van de meetopstelling apart van echte modeluitvoer.
+Leg vooraf de werklast, duur, meetinterval, verwachte grenzen en stopcriteria vast. Gebruik dezelfde kernhandeling in de vier proeven. Rapporteer per fase doorvoer, p95-vertraging, fouten, wachtrij en relevante resources.
+
+- **Load testing** — Meet na opwarming de normale belasting. Leg vast hoeveel werk de library per seconde correct afrondt en hoe lang gebruikers wachten. Gebruik dit als referentie voor herstel.
+- **Spike testing** — Spring vanuit de basislast in één stap naar een korte piek, bijvoorbeeld tienmaal zoveel gelijktijdige aanvragen binnen de capaciteit van de testopstelling. Keer abrupt terug naar de basislast. Meet geweigerde, verloren of dubbele resultaten, de maximale wachtrij en de tijd tot de vooraf gekozen herstelgrenzen weer gehaald worden. Controleer dat een nieuwe geldige aanvraag slaagt.
+- **Stress testing** — Verhoog de druk stapsgewijs tot de eerste afgesproken grens of het stopcriterium. Noteer waar de doorvoer stagneert, hoe de library nieuw werk afremt of weigert en of annuleren en herstellen blijven werken.
+- **Soak testing** — Houd een representatieve belasting langere tijd aan. Vergelijk na opwarming gelijke tijdvakken aan het begin, midden en einde. Controleer of achterstand, geheugengebruik en vertraging blijven oplopen. Vermeld de werkelijke duur en voer na afloop een opruim- en herstartproef uit.
+
+### Meet kwaliteit en opruiming
+
+1. **Memory leak testing en resourcebalans.** Herhaal starten, annuleren en opruimen in dezelfde sessie. Tel aangemaakte en vrijgegeven workers, timers, listeners, object-URL’s, tracks en buffers waar relevant. Vergelijk na opwarming meerdere rustpunten. Onderzoek blijvende groei met snapshots en zoek welke referenties objecten vasthouden.
+2. **Meetbetrouwbaarheid.** Controleer statistiek met kleine handmatig berekende reeksen, ontbrekende waarden en identieke samples. Rapporteer aantallen, spreiding, ontbrekende metingen en koude en warme runs apart. Vergelijk dezelfde invoer per geval, wissel de volgorde waar zinvol en verander één factor per proef.
+3. **Kwaliteit per groep.** Splits resultaten uit waar gemiddelden verlies verbergen, bijvoorbeeld per taal, spreker, apparaat of backend. Gebruik bij niet-deterministische modellen een vaste referentieset, herhalingen en een vooraf vastgelegde kwaliteitsmaat. Houd synthetische tests van de meetopstelling apart van echte modeluitvoer.
 
 ### Fuzz de publieke API
 
