@@ -27,6 +27,16 @@ Gebruik dit overzicht bij het testplan. Noteer per relevante methode de proef, h
 | **Visual regression testing** | Blijven de schermen bruikbaar in verschillende lay-outs en bij vergroting? |
 | **Accessibility testing** | Zijn bediening, focus, contrast en toegankelijke namen bruikbaar? |
 | **Flaky test detection** | Welke tests hangen af van timing, volgorde of gedeelde toestand? |
+| **Deterministic simulation testing** | Kun je een combinatie van vertraging, uitval en herstart met hetzelfde schema opnieuw afspelen? |
+| **Crash consistency testing** | Welke gegevens zijn zichtbaar als een proces halverwege een schrijfactie stopt? |
+| **Failover and recovery testing** | Neemt een nieuwe worker correct over en blijven late resultaten van de oude worker buiten de nieuwe sessie? |
+| **Retry and idempotency testing** | Wat gebeurt er als de bewerking slaagt maar het antwoord verloren gaat? |
+| **Backpressure testing** | Blijven geheugen, wachttijd en besturingsverkeer beheersbaar bij een trage ontvanger? |
+| **Browser lifecycle testing** | Wat gebeurt er bij bevriezen, navigeren, terugkeren of het verwijderen van een tab uit het geheugen? |
+| **Upgrade and rollback testing** | Kunnen oude en nieuwe clients naast elkaar draaien tijdens installatie en terugdraaien van een release? |
+| **Boundary value analysis** | Wat gebeurt er vlak onder, op en boven een echte grens voor blokken, geheugen, tijd of berichten? |
+| **Responsiveness testing** | Hoe snel reageert de app op invoer en annuleren tijdens zwaar werk? |
+| **Convergence testing** | Komen deelnemers na gelijktijdige wijzigingen en herstel tot dezelfde juiste toestand? |
 
 ## 1. Begin bij wat de gebruiker doet
 
@@ -50,6 +60,8 @@ Gebruik dit overzicht bij het testplan. Noteer per relevante methode de proef, h
 - **Ontbrekende dekking.** Rond alle beschikbare proeven af. Geef voor elke geblokkeerde proef de reden, het exacte commando of de handelingen en het verwachte resultaat.
 
 ### Laat de foutgeschiedenis de tests sturen
+
+Raadpleeg de [praktijkproeven uit andere projecten](#praktijkproeven-uit-andere-projecten). Zoek ook zelf naar nieuwe foutmeldingen en gerepareerde regressies in vergelijkbare libraries. Leg bij de geselecteerde gevallen vast welke aanname je in deze repo hebt getoetst.
 
 Lees vóór de eerste wijziging recente bugfixes, bijbehorende testdiffs, meetrapporten en mislukte Actions-runs. Noteer **welke test de fout aantoonde** als dat is vastgelegd. Een later toegevoegde regressietest bewijst alleen dat die het probleem kan reproduceren. Herhaal de proef waar praktisch op de oude en de herstelde revisie met dezelfde test. Zoek daarna naar dezelfde fout in verwante functies en adapters.
 
@@ -126,6 +138,51 @@ Leg vooraf de werklast, duur, meetinterval, verwachte grenzen en stopcriteria va
 - **Wisselvallige tests.** Bewaar de eerste fout met de seed, uitvoeringsvolgorde, trace en relevante omgevingsgegevens. Draai de proef afzonderlijk en met de volledige suite, ook in een andere volgorde. Rapporteer een geslaagde herkansing apart en onderzoek gedeelde toestand of timing. Gebruik voor alle rapporten uitsluitend deelbare testgegevens.
 - **Eindcontrole.** Herhaal installatie, compilerchecks, lint, build, tests en consumerproef op de uiteindelijke revisie. Haal de laatste `main` op, integreer tussentijdse wijzigingen en herhaal de controles op de geïntegreerde versie. Commit en push rechtstreeks naar `main` zonder force-push of pull request. Volg de Actions-run voor de gepushte commit en herstel oplosbare fouten. Controleer bij een deployment ook de live versie. Onderscheid lokale testresultaten, CI en fysieke tests.
 - **Eindrapport.** Link de eindcommit en de bijbehorende Actions-run. Rapporteer ook de geteste browsers, relevante layoutcontexten, fuzzdekking en herhaalcommando’s. Vat samen wat is hersteld, welke architectuurbeslissingen zijn genomen en wat de metingen vóór en na laten zien. Vermeld per belangrijke proef de omgeving en de uitkomst: geslaagd, gefaald, overgeslagen of geblokkeerd. Geef bij open punten het effect op de gebruiker en wat nodig is om ze af te sluiten.
+
+## Praktijkproeven uit andere projecten
+
+**Kies op basis van het risico.** Lees de relevante gevallen vóór je het testplan afrondt. Onderzoek daarnaast recente issues, fixes, regressietests en technische artikelen van de gebruikte dependencies en vergelijkbare projecten. Zoek ook op het concrete symptoom. Controleer de betrokken versie, het platform en eventuele latere correcties.
+
+**Maak er een Hydra-proef van.** Kies per belangrijk risico een concrete uitgangssituatie, verstoring en controle na herstel. Voer de proef via de publieke API uit. Leg bronlink, revisie, herhaalcommando en resultaat vast bij de test. Gebruik externe meldingen als onderzoeksvraag. Een fout in Hydra is pas aangetoond als je die hier reproduceert.
+
+### Gedeelde technieken
+
+1. **Deterministic simulation testing.** Geef in een testharnas klok, netwerklevering en workeruitval een bestuurbare volgorde. Bewaar seed én gebeurtenisvolgorde. Speel dezelfde combinatie terug en stop daarna de storingen. Controleer tijdens de storing wat altijd waar moet blijven en meet apart hoe lang het duurt tot de dienst weer bruikbaar is. Bevestig het kritieke pad vervolgens in een echte browser. [FoundationDB, simulatie en herstel](https://www.foundationdb.org/files/fdb-paper.pdf#page=9)
+2. **Crash consistency testing.** Laat bij elke uitvoering de volgende lees-, schrijf- of allocatiestap falen. Herhaal eerst met één fout, daarna met een aanhoudende fout. Open de testopslag opnieuw na elke onderbreking. Eis een complete oude of nieuwe versie, of een expliciet herstelpad. Gebruik wegwerpdata en een instelbare foutadapter. [SQLite, I/O- en crashtests](https://www.sqlite.org/testing.html)
+3. **Retry and idempotency testing.** Laat de ontvanger een bewerking afronden en houd alleen de bevestiging tegen. Herhaal met hetzelfde verzoek-ID en lever het oude antwoord als laatste. Controleer één zichtbaar effect waar het contract dat garandeert. Bij onzekere uitkomst moet de aanroeper dat kunnen herkennen. Meet bij gelijktijdig herstel van meerdere peers ook het totale aantal pogingen en de spreiding ervan. [AWS over retries, backoff en jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
+4. **Backpressure testing.** Laat één afnemer tijdelijk niets lezen terwijl een tweede normaal blijft werken. Blijf werk aanbieden op een vooraf bepaald tempo. Meet aangeboden, geaccepteerd, afgerond en geweigerd werk afzonderlijk. Controleer de maximale wachtrij, de vertraging van een klein besturingsbericht en het leeglopen van de wachtrij na herstel. [Hydra-overdrachtstests](https://github.com/hydra-mesh/peer-network/commit/f882dd3231aa9a0e4a4f491e0120bf4062e5c30e)
+5. **Browser lifecycle testing.** Test een achtergrondtab, terugnavigeren via de back-forward cache en een herlaadbeurt na het verwijderen van een tab uit het geheugen afzonderlijk. Leg vast wat werkelijk gebeurde, bijvoorbeeld via `pageshow.persisted`. Controleer verouderde status, dubbele timers en dubbele abonnementen. [Chrome over paginafasen](https://developer.chrome.com/docs/web-platform/page-lifecycle-api) · [web.dev over bfcache](https://web.dev/articles/bfcache)
+6. **Upgrade and rollback testing.** Houd versie A open, publiceer B in een geïsoleerde testomgeving, open een tweede tab en laat A een uitgesteld asset laden. Draai terug naar A. Controleer welke combinatie van JavaScript, WASM, workers en caches actief is. Een incompatibele combinatie moet begrijpelijk herstellen. Test bij een service worker ook het wachten en activeren van de update. [web.dev over de service worker](https://web.dev/articles/service-worker-lifecycle)
+
+### Peer Network en Audio Fusion
+
+- **Dubbele audiotrack bij reconnect.** Laat de automatische herpublicatie en een expliciete publicatie van dezelfde track samenvallen. Controleer bij de ontvanger het aantal actieve tracks, callbacks en hoorbare signalen, ook na opnieuw verbreken. [LiveKit #507](https://github.com/livekit/client-sdk-js/issues/507)
+- **Lekken bij dempen.** Herhaal dempen en hervatten in één room en verlaat daarna de room. Vergelijk na meerdere cycli het aantal door de library beheerde audio-contexten, nodes en listeners. Controleer ook dat een door de aanroeper beheerde track bruikbaar blijft. [LiveKit #1969](https://github.com/livekit/client-sdk-js/issues/1969)
+- **Wissel van audiobron.** Speel een bekende toon en spraak af. Wissel waar mogelijk tussen Bluetooth en de ingebouwde audio, keer terug en vergelijk sampletempo, toonhoogte, duur en gaten. Controleer op de 16 kHz-uitvoer of de tijdlijn blijft kloppen. [WebKit #232822](https://bugs.webkit.org/show_bug.cgi?id=232822)
+- **Gemiste audiodeadlines.** Test verschillende blokgroottes en grillige aanlevertijden terwijl de browser ander werk uitvoert. Tel ontbrekende en dubbele samples, buffertekorten en de langste onderbreking. Een goed gemiddelde kan een hoorbare hapering verbergen. [Chrome over AudioWorklet en ringbuffers](https://developer.chrome.com/blog/audio-worklet-design-pattern)
+
+### Device Profiler en Model Cache
+
+- **Meetresolutie.** Simuleer een klok die meerdere opeenvolgende aanroepen dezelfde waarde geeft. Vergelijk met echte browserklokken. Controleer dat een te korte meting of ontbrekende opslaginformatie herkenbaar blijft als onzeker. Geef schattingen een bron en eenheid. [MDN over performance.now](https://developer.mozilla.org/en-US/docs/Web/API/Performance/now) · [Opslagschattingen](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/estimate)
+- **Gelijktijdige modeldownloads.** Een melding bij Transformers.js betrof Node-processen. Test de Hydra-variant met twee tabs die dezelfde revisie laden. Pauzeer de eerste schrijver halverwege en open het model vanuit de tweede tab. Alleen een volledig gevalideerd bestand mag als gereed verschijnen. Beëindig de schrijver en controleer herstel. [Transformers.js #1544](https://github.com/huggingface/transformers.js/issues/1544)
+- **Opslag verdwijnt.** Simuleer ontbrekende cacheonderdelen en een quotafout tijdens opslag. Heropen de library offline en vervolgens online. Controleer status, bruikbare bestaande bestanden, vrijgave van locks en hervatting. Meet hoeveel bytes opnieuw zijn opgehaald. [WebKit over quota en verwijdering](https://webkit.org/blog/14403/updates-to-storage-policy/)
+
+### Transcription en Distributed LLM
+
+- **Kwaliteitsregressie bij een runtime-update.** Verwerk dezelfde spraak met korte zinnen, stiltes en een laatste zachte zin. Varieer per vergelijking één factor, zoals runtimeversie, encoderprecisie of timestamps. Controleer woorden én segmentgrenzen, laatste segment, tijdsvolgorde en fout per spreker. [Transformers.js #1590](https://github.com/huggingface/transformers.js/issues/1590) · [#1684](https://github.com/huggingface/transformers.js/issues/1684)
+- **Boundary value analysis.** Bepaal de werkelijke allocatie- of blokgrens van deze build. Meet bij grens − 1, grens en grens + 1 in de juiste eenheid. Gebruik werkelijk gevulde context en meet zowel de eenmalige sprong als herhaalde allocaties. Pas dezelfde methode toe op maximale berichtgroottes en audiovensters. [ONNX Runtime #33751](https://github.com/microsoft/onnxruntime/issues/33751)
+- **Responsiveness testing.** Bedien de app tijdens laden en promptverwerking. Meet per fase de langste blokkering, tijd tot zichtbare feedback en tijd tot annuleren werkelijk werk stopt. Vergelijk kleine en grote batches onder dezelfde belasting. [wllama #249](https://github.com/ngxson/wllama/issues/249) · [web.dev over lange taken](https://web.dev/articles/optimize-long-tasks)
+- **Trage modelverdeling.** Meet bij koude en warme start lezen, verificatie, wachttijd, verzending en installatie per peer afzonderlijk. Controleer in een tijdlijn welke stappen elkaar blokkeren en of een al gecachet model opnieuw wordt verstuurd. De bron gaat over native RPC. Meet Hydra’s browserpad apart. [llama.cpp #25890](https://github.com/ggml-org/llama.cpp/issues/25890)
+- **GPU valt weg.** Test verlies van het device tijdens laden en tijdens generatie via een testadapter of gecontroleerde teardown. Controleer foutmelding, beëindiging van lopende aanvragen en een nieuwe geldige generatie. Rapporteer welke backend na herstel werkelijk draait. Onderscheid gesimuleerd verlies van een fysiek incident. [MDN over GPUDevice.lost](https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/lost)
+
+### Workload Scheduler en gedeelde toestand
+
+- **Failover and recovery testing.** Laat de worker met het enige tussenresultaat wegvallen. Test zowel een reproduceerbare berekening als een taak waarvan invoer ontbreekt. Controleer herberekening of een expliciete onderbreking. Laat de oude worker vervolgens terugkomen en verifieer dat zijn verouderde resultaat geen tweede uitvoer veroorzaakt. [Dask over herstel](https://distributed.dask.org/en/stable/resilience.html)
+- **Convergence testing.** Laat twee gebruikers offline hetzelfde alineabegin bewerken. Synchroniseer in verschillende volgordes en herhaal updates waar het protocol dit toestaat. Controleer gelijke eindtoestand én de inhoud tegen een vooraf bepaald voorbeeld. Test in Hydra apart dat een oude offline kopie na een sessiereset geen gewiste tekst terugbrengt. [y-prosemirror #161](https://github.com/yjs/y-prosemirror/issues/161) · [Yjs-updatecontract](https://docs.yjs.dev/api/document-updates)
+
+### Brand en browserinterfaces
+
+- **Isolatie van SVG-instanties.** Render hetzelfde icoon tweemaal. Verberg, verwijder en herplaats de eerste instantie. Controleer met een gerichte visuele vergelijking dat de tweede zichtbaar en correct blijft, inclusief lokale verwijzingen naar maskers, kleurverlopen en labels waar aanwezig. Test bij Hydra ook twee koppen met tegengestelde microfoonstatus. [Fluent UI System Icons #936](https://github.com/microsoft/fluentui-system-icons/issues/936)
 
 ## Praktijkvoorbeelden en bronnen
 
