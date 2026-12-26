@@ -4,6 +4,8 @@ Herbruikbare opdrachten voor coding agents. Open Codex in de repository die je w
 
 **[Library-review](library-review/README.md)** — test de library als gebruiker, onderzoek fouten en prestaties, beoordeel de architectuur en lever geverifieerde verbeteringen op.
 
+[Alle testmethodes](library-review/README.md#testmethodes) · [Load, spike, stress en soak testing](library-review/README.md#belastingproeven)
+
 ## Startprompt
 
 ```text
